@@ -1,5 +1,5 @@
-// HeroSlider.tsx
-import React, { useRef, useState, useEffect, useCallback } from 'react';
+import * as React from 'react';
+import { useRef, useState, useEffect, useCallback } from 'react';
 import {
     StyleSheet,
     View,
@@ -9,6 +9,8 @@ import {
     Text,
     TouchableOpacity,
     Animated,
+    NativeSyntheticEvent,
+    NativeScrollEvent,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -16,21 +18,24 @@ import { POSTER_SIZES, Movie, DEFAULT_POSTER_URL } from '@/api/tmdb';
 import Colors from '@/constants/Colors';
 import { Ionicons } from '@expo/vector-icons';
 
-interface HeroSliderProps {
-    movies: Movie[];
-}
-
 const { width, height } = Dimensions.get('window');
 const ITEM_WIDTH = width * 0.6;
-const ITEM_HEIGHT = height * 0.38; // Base height
-const ACTIVE_ITEM_SCALE = 1.15; // Scale factor for active item
-const INACTIVE_ITEM_SCALE = 0.85; // Scale factor for inactive items
+const ITEM_HEIGHT = height * 0.38;
+const ACTIVE_ITEM_SCALE = 1.15;
+const INACTIVE_ITEM_SCALE = 0.85;
 const SPACING = 16;
 const MARGIN_HORIZONTAL = (width - ITEM_WIDTH) / 2;
 
-export default function HeroSlider({ movies }: HeroSliderProps) {
+const AnimatedFlatList = Animated.createAnimatedComponent(FlatList);
+
+interface HeroSliderProps {
+    movies: Movie[];
+    disableScrollHandling?: boolean;
+}
+
+export default function HeroSlider({ movies, disableScrollHandling = false }: HeroSliderProps) {
     const router = useRouter();
-    const flatListRef = useRef<FlatList>(null);
+    const flatListRef = useRef<FlatList<Movie>>(null);
     const [activeIndex, setActiveIndex] = useState(0);
     const scrollX = useRef(new Animated.Value(0)).current;
 
@@ -49,20 +54,20 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
 
         return () => clearInterval(autoScrollInterval);
     }, [activeIndex, movies.length]);
-    
-    // Handle manual scroll ending
-    const handleMomentumScrollEnd = (event: any) => {
+
+    const handleMomentumScrollEnd = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        if (disableScrollHandling) return;
         const offsetX = event.nativeEvent.contentOffset.x;
         const index = Math.round(offsetX / (ITEM_WIDTH + SPACING));
         setActiveIndex(index);
-    };
+    }, [disableScrollHandling]);
 
-    const handleScroll = Animated.event(
-        [{ nativeEvent: { contentOffset: { x: scrollX } } }],
-        { useNativeDriver: false }
-    );
+    const handleScroll = useCallback((event: NativeSyntheticEvent<NativeScrollEvent>) => {
+        if (disableScrollHandling) return;
+        scrollX.setValue(event.nativeEvent.contentOffset.x);
+    }, [disableScrollHandling, scrollX]);
 
-    const handleViewableItemsChanged = useCallback(({ viewableItems }: any) => {
+    const handleViewableItemsChanged = useCallback(({ viewableItems }: { viewableItems: Array<{ index: number }> }) => {
         if (viewableItems.length > 0) {
             setActiveIndex(viewableItems[0].index);
         }
@@ -73,7 +78,7 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
     };
 
     const getItemLayout = useCallback(
-        (data: any[], index: number) => ({
+        (data: ArrayLike<Movie> | null | undefined, index: number) => ({
             length: ITEM_WIDTH + SPACING,
             offset: (ITEM_WIDTH + SPACING) * index,
             index,
@@ -91,8 +96,8 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
 
     return (
         <View style={styles.container}>
-            <FlatList
-                ref={flatListRef}
+            <AnimatedFlatList
+                ref={flatListRef as React.RefObject<FlatList<Movie>>}
                 data={movies.slice(0, 5)}
                 horizontal
                 pagingEnabled
@@ -108,43 +113,41 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
                 onMomentumScrollEnd={handleMomentumScrollEnd}
                 getItemLayout={getItemLayout}
                 renderItem={({ item, index }) => {
-                    // Calculate animated scale and opacity based on scrollX
                     const inputRange = [
                         (index - 1) * (ITEM_WIDTH + SPACING),
                         index * (ITEM_WIDTH + SPACING),
                         (index + 1) * (ITEM_WIDTH + SPACING)
                     ];
+
                     const scale = scrollX.interpolate({
                         inputRange,
                         outputRange: [INACTIVE_ITEM_SCALE, ACTIVE_ITEM_SCALE, INACTIVE_ITEM_SCALE],
                         extrapolate: 'clamp',
                     });
+
                     const opacity = scrollX.interpolate({
                         inputRange,
                         outputRange: [0.7, 1, 0.7],
                         extrapolate: 'clamp',
                     });
+
                     const translateX = scrollX.interpolate({
                         inputRange,
                         outputRange: [-ITEM_WIDTH * 0.2, 0, ITEM_WIDTH * 0.2],
                         extrapolate: 'clamp',
                     });
+
                     return (
                         <TouchableOpacity
                             activeOpacity={0.9}
                             onPress={() => handleMoviePress(item.id)}
                         >
-                            <Animated.View 
+                            <Animated.View
                                 style={[
                                     styles.slide,
-                                    { 
+                                    {
                                         transform: [{ scale }, { translateX }],
-                                        zIndex: index === activeIndex ? 1 : 0,
                                         opacity,
-                                        shadowOpacity: index === activeIndex ? 0.5 : 0.2,
-                                        shadowRadius: index === activeIndex ? 12 : 4,
-                                        borderWidth: 0,
-                                        borderColor: 'transparent',
                                     }
                                 ]}
                             >
@@ -157,7 +160,7 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
                                         }}
                                         style={styles.image}
                                         resizeMode="cover"
-                                        onError={(e) => console.error('Error loading image in HeroSlider:', e.nativeEvent.error)}
+                                        onError={(e) => console.error('Error loading image:', e.nativeEvent.error)}
                                     />
                                     <LinearGradient
                                         colors={[
@@ -171,9 +174,9 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
                                 </View>
                                 <View style={styles.contentContainer}>
                                     <Text style={styles.movieTitle}>{item.title}</Text>
-                                    <View style={{flexDirection:'row',alignItems:'center',marginTop:4,alignSelf:'center',backgroundColor:'rgba(0,0,0,0.7)',borderRadius:8,paddingHorizontal:6,paddingVertical:2}}>
-                                        <Text style={{color:'#FFD700',fontWeight:'bold',fontSize:13,marginRight:2}}>{item.vote_average?.toFixed(1) ?? ''}</Text>
-                                        <Text style={{color:'#FFD700',fontSize:13}}>★</Text>
+                                    <View style={styles.ratingContainer}>
+                                        <Text style={styles.ratingText}>{item.vote_average?.toFixed(1) ?? ''}</Text>
+                                        <Text style={styles.ratingStar}>★</Text>
                                     </View>
                                 </View>
                             </Animated.View>
@@ -199,21 +202,21 @@ export default function HeroSlider({ movies }: HeroSliderProps) {
 
 const styles = StyleSheet.create({
     container: {
-        height: ITEM_HEIGHT * ACTIVE_ITEM_SCALE + 80, // Increased height to accommodate larger active item
+        height: ITEM_HEIGHT * ACTIVE_ITEM_SCALE + 80,
         width: '100%',
         marginBottom: 24,
         backgroundColor: Colors.background.dark,
     },
     flatListContent: {
         paddingHorizontal: MARGIN_HORIZONTAL,
-        alignItems: 'center', // Center items vertically
+        alignItems: 'center',
     },
     slide: {
         width: ITEM_WIDTH,
         height: ITEM_HEIGHT,
         marginRight: SPACING,
         position: 'relative',
-        borderRadius: 28, // More rounded edges
+        borderRadius: 28,
         overflow: 'hidden',
         backgroundColor: Colors.card.dark,
         shadowColor: '#000',
@@ -221,8 +224,6 @@ const styles = StyleSheet.create({
         shadowOpacity: 0.4,
         shadowRadius: 8,
         elevation: 10,
-        // Add transition for smooth scaling
-        transition: 'all 0.25s cubic-bezier(0.4,0,0.2,1)',
     },
     imageWrapper: {
         width: '100%',
@@ -258,24 +259,29 @@ const styles = StyleSheet.create({
         textShadowOffset: { width: 1, height: 1 },
         textShadowRadius: 3,
     },
-    watchButton: {
+    ratingContainer: {
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: Colors.primary.dark,
-        paddingVertical: 8,
-        paddingHorizontal: 16,
-        borderRadius: 20,
-        alignSelf: 'flex-start',
-        marginTop: 8,
+        marginTop: 4,
+        alignSelf: 'center',
+        backgroundColor: 'rgba(0,0,0,0.7)',
+        borderRadius: 8,
+        paddingHorizontal: 6,
+        paddingVertical: 2,
     },
-    watchButtonText: {
-        color: '#fff',
-        marginLeft: 6,
-        fontWeight: '600',
+    ratingText: {
+        color: '#FFD700',
+        fontWeight: 'bold',
+        fontSize: 13,
+        marginRight: 2,
+    },
+    ratingStar: {
+        color: '#FFD700',
+        fontSize: 13,
     },
     pagination: {
         position: 'absolute',
-        bottom: 20, // Adjusted position
+        bottom: 20,
         flexDirection: 'row',
         justifyContent: 'center',
         width: '100%',
@@ -290,8 +296,8 @@ const styles = StyleSheet.create({
     },
     activeDot: {
         backgroundColor: Colors.primary.dark,
-        width: 24, // Made active dot wider
-        height: 8, // Keep the same height
-        borderRadius: 4, // Keep the same border radius
+        width: 24,
+        height: 8,
+        borderRadius: 4,
     },
 });

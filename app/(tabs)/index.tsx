@@ -1,5 +1,6 @@
 "use client"
 
+import React from "react"
 import { useEffect, useState, useRef } from "react"
 import {
   View,
@@ -32,7 +33,7 @@ import Loading from "@/components/UI/Loading"
 import FloatingHomeButton from "@/components/UI/FloatingHomeButton"
 import GenreScroll from "@/components/movies/GenreSection"
 import Colors from "@/constants/Colors"
-import { ChevronRight, Search, X } from "lucide-react-native"
+import { Fonts, FontSizes, LineHeights } from "@/constants/Fonts"
 import { Ionicons } from "@expo/vector-icons"
 
 const { width } = Dimensions.get("window")
@@ -225,13 +226,13 @@ export default function HomeScreen() {
               )}
             </View>
             <TouchableOpacity onPress={toggleSearch} style={styles.searchButton}>
-              <Search size={24} color={Colors.text.dark} />
+              <Ionicons name="search" size={24} color={Colors.text.dark} />
             </TouchableOpacity>
           </View>
           {isSearching && (
             <View style={styles.searchContainer}>
               <View style={styles.searchBar}>
-                <Search size={20} color={Colors.textSecondary.dark} style={styles.searchIconStyle} />
+                <Ionicons name="search" size={20} color={Colors.textSecondary.dark} style={styles.searchIconStyle} />
                 <TextInput
                   style={styles.searchInput}
                   placeholder="Search movies..."
@@ -241,7 +242,7 @@ export default function HomeScreen() {
                   autoFocus
                 />
                 <TouchableOpacity onPress={toggleSearch} style={styles.searchCancelButton}>
-                  <X size={20} color={Colors.text.dark} />
+                  <Ionicons name="close" size={20} color={Colors.text.dark} />
                 </TouchableOpacity>
               </View>
             </View>
@@ -339,7 +340,7 @@ export default function HomeScreen() {
                       <Text style={styles.upcomingSectionTitle}>Upcoming</Text>
                       <TouchableOpacity style={styles.seeAllButton} onPress={() => handleSeeAll("upcoming")}>
                         <Text style={styles.seeAllText}>See All</Text>
-                        <ChevronRight size={16} color={Colors.primary.dark} />
+                        <Ionicons name="chevron-forward" size={16} color={Colors.primary.dark} />
                       </TouchableOpacity>
                     </View>
                     <HeroSlider movies={upcomingMovies.slice(0, 5)} />
@@ -352,7 +353,7 @@ export default function HomeScreen() {
                       <Text style={styles.topRatedSectionTitle}>Top Rated</Text>
                       <TouchableOpacity style={styles.seeAllButton} onPress={() => handleSeeAll("top_rated")}>
                         <Text style={styles.seeAllText}>See All</Text>
-                        <ChevronRight size={16} color={Colors.primary.dark} />
+                        <Ionicons name="chevron-forward" size={16} color={Colors.primary.dark} />
                       </TouchableOpacity>
                     </View>
                     <HeroSlider movies={topRatedMovies.slice(0, 5)} />
@@ -504,17 +505,17 @@ const styles = StyleSheet.create({
   },
   upcomingSectionTitle: {
     color: Colors.text.dark,
-    fontSize: 24,
-    fontFamily: "Poppins-Bold",
-    letterSpacing: 0.5,
+    fontSize: FontSizes.h3,
+    fontFamily: Fonts.heading.bold,
     fontWeight: "700",
+    letterSpacing: 0.3,
   },
   topRatedSectionTitle: {
     color: Colors.text.dark,
-    fontSize: 24,
-    fontFamily: "Poppins-Bold",
-    letterSpacing: 0.5,
+    fontSize: FontSizes.h3,
+    fontFamily: Fonts.heading.bold,
     fontWeight: "700",
+    letterSpacing: 0.3,
   },
   seeAllButton: {
     flexDirection: "row",

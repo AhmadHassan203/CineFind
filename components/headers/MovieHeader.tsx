@@ -2,7 +2,7 @@
 import React from 'react';
 import { StyleSheet, Text, View, TouchableOpacity } from 'react-native';
 import { useRouter } from 'expo-router';
-import { ChevronLeft, Heart, Search } from 'lucide-react-native';
+import { Ionicons } from '@expo/vector-icons';
 import Colors from '@/constants/Colors';
 
 interface MovieHeaderProps {
@@ -36,7 +36,7 @@ export default function MovieHeader({
             onPress={handleBack}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <ChevronLeft color={Colors.text.dark} size={28} />
+            <Ionicons name="chevron-back" color={Colors.text.dark} size={28} />
           </TouchableOpacity>
         )}
         {showSearchButton && !showBackButton && (
@@ -45,7 +45,7 @@ export default function MovieHeader({
             onPress={handleSearch}
             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
           >
-            <Search color={Colors.text.dark} size={24} />
+            <Ionicons name="search" color={Colors.text.dark} size={24} />
           </TouchableOpacity>
         )}
       </View>
@@ -57,10 +57,10 @@ export default function MovieHeader({
       )}
       
       <TouchableOpacity style={styles.favoriteButton}>
-        <Heart
+        <Ionicons
+          name="heart-outline"
           color={Colors.text.dark}
           size={24}
-          strokeWidth={2}
         />
       </TouchableOpacity>
     </View>

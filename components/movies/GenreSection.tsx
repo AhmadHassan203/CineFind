@@ -1,9 +1,10 @@
 "use client"
 
-import React from "react"
+import * as React from "react"
 import { StyleSheet, Text, View, TouchableOpacity, ScrollView } from "react-native"
 import { Ionicons } from "@expo/vector-icons"
 import Colors from "@/constants/Colors"
+import { Fonts, FontSizes } from "@/constants/Fonts"
 import { LinearGradient } from "expo-linear-gradient"
 
 // Common movie genres with their TMDb IDs and icons
@@ -14,7 +15,7 @@ const GENRES = [
   { id: 35, name: "Comedy", icon: "happy" },
   { id: 80, name: "Crime", icon: "finger-print" },
   { id: 99, name: "Documentary", icon: "film" },
-  { id: 18, name: "Drama", icon: "theater" },
+  { id: 18, name: "Drama", icon: "person" },
   { id: 14, name: "Fantasy", icon: "planet" },
   { id: 27, name: "Horror", icon: "skull" },
   { id: 10749, name: "Romance", icon: "heart" },
@@ -78,12 +79,13 @@ const styles = StyleSheet.create({
     marginVertical: 16,
   },
   sectionTitle: {
-    fontSize: 20,
-    fontWeight: "bold",
+    fontSize: FontSizes.h4,
+    fontWeight: "700",
     color: Colors.text.dark,
     marginBottom: 12,
     paddingHorizontal: 16,
-    fontFamily: "Poppins-Bold",
+    fontFamily: Fonts.heading.bold,
+    letterSpacing: 0.2,
   },
   scrollContainer: {
     paddingHorizontal: 16,
@@ -114,11 +116,11 @@ const styles = StyleSheet.create({
   },
   genreText: {
     color: Colors.textSecondary.dark,
-    fontSize: 14,
+    fontSize: FontSizes.bodySmall,
     fontWeight: "600",
     marginTop: 8,
     textAlign: "center",
-    fontFamily: "Poppins-SemiBold",
+    fontFamily: Fonts.body.semiBold,
   },
   selectedGenreText: {
     color: "#fff",

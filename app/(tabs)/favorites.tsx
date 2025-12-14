@@ -3,8 +3,9 @@
 import React, { useState } from "react"
 import { View, Text, FlatList, StyleSheet, TouchableOpacity, Alert } from "react-native"
 import { useFocusEffect } from "expo-router"
-import { Ionicons } from "@expo/vector-icons"
+import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import Colors from "@/constants/Colors"
+import { Fonts, FontSizes, LineHeights } from "@/constants/Fonts"
 import { getFavorites, toggleFavorite } from "@/utils/favorites"
 import MovieCard from "@/components/movies/MovieCard"
 import "react-native-reanimated"
@@ -84,11 +85,11 @@ export default function FavoritesScreen() {
           {favorites.length > 0 && (
             <>
               <TouchableOpacity style={styles.editButton} onPress={() => setIsEditing(!isEditing)}>
-                <Ionicons name={isEditing ? "checkmark" : "pencil"} size={22} color={Colors.text.dark} />
+                <MaterialIcons name={isEditing ? "done" : "edit"} size={24} color={Colors.text.dark} />
               </TouchableOpacity>
               {isEditing && (
                 <TouchableOpacity style={styles.clearButton} onPress={handleClearFavorites}>
-                  <Ionicons name="trash-outline" size={22} color={Colors.text.dark} />
+                  <MaterialIcons name="delete" size={24} color={Colors.text.dark} />
                 </TouchableOpacity>
               )}
             </>
@@ -204,18 +205,20 @@ const styles = StyleSheet.create({
   },
   emptyTitle: {
     color: Colors.text.dark,
-    fontSize: 20,
-    fontFamily: "Poppins-Bold",
+    fontSize: FontSizes.h4,
+    fontFamily: Fonts.heading.bold,
+    fontWeight: "700",
     marginTop: 16,
-    fontWeight: "800",
+    letterSpacing: 0.2,
   },
   emptyText: {
     color: Colors.textSecondary.dark,
-    fontSize: 16,
-    fontFamily: "Poppins-Regular",
+    fontSize: FontSizes.body,
+    fontFamily: Fonts.body.regular,
     textAlign: "center",
     marginTop: 8,
     marginBottom: 24,
+    lineHeight: 22,
   },
   browseButton: {
     backgroundColor: Colors.primary.dark,
@@ -225,8 +228,9 @@ const styles = StyleSheet.create({
   },
   browseButtonText: {
     color: "#fff",
-    fontSize: 16,
-    fontFamily: "Poppins-Medium",
+    fontSize: FontSizes.body,
+    fontFamily: Fonts.body.medium,
+    fontWeight: "600",
   },
   listContent: {
     padding: 8,

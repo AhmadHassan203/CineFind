@@ -17,13 +17,16 @@ import {
 } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { LinearGradient } from "expo-linear-gradient"
-import { Ionicons } from "@expo/vector-icons"
+import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import Colors from "@/constants/Colors"
+import { Fonts, FontSizes, LineHeights } from "@/constants/Fonts"
 import {
   getPersonDetails,
   getPersonMovieCredits,
+  getPersonImages,
   type PersonDetails,
   type PersonMovieCredit,
+  type PersonImage,
   PROFILE_SIZES,
   POSTER_SIZES,
   DEFAULT_PROFILE_URL,
@@ -44,6 +47,7 @@ export default function ActorDetailScreen() {
   const router = useRouter()
   const [person, setPerson] = useState<PersonDetails | null>(null)
   const [movies, setMovies] = useState<PersonMovieCredit[]>([])
+  const [photos, setPhotos] = useState<PersonImage[]>([])
   const [loading, setLoading] = useState(true)
   const [activeTab, setActiveTab] = useState("about")
   const scrollY = useRef(new RNAnimated.Value(0)).current
@@ -73,9 +77,10 @@ export default function ActorDetailScreen() {
 
       try {
         setLoading(true)
-        const [personData, movieCreditsData] = await Promise.all([
+        const [personData, movieCreditsData, imagesData] = await Promise.all([
           getPersonDetails(Number(id)),
           getPersonMovieCredits(Number(id)),
+          getPersonImages(Number(id)),
         ])
 
         setPerson(personData)
@@ -86,6 +91,14 @@ export default function ActorDetailScreen() {
           .sort((a, b) => b.vote_average - a.vote_average)
 
         setMovies(sortedMovies)
+        
+        // Set photos, sorted by vote average
+        const sortedPhotos = imagesData.profiles
+          .sort((a, b) => b.vote_average - a.vote_average)
+          .slice(0, 20) // Limit to 20 photos
+        
+        setPhotos(sortedPhotos)
+        console.log("Photos loaded:", sortedPhotos.length)
       } catch (error) {
         console.error("Error fetching person details:", error)
       } finally {
@@ -206,7 +219,7 @@ export default function ActorDetailScreen() {
         </BlurView>
       </RNAnimated.View>
 
-      <Animated.ScrollView
+      <RNAnimated.ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={RNAnimated.event(
           [{ nativeEvent: { contentOffset: { y: scrollY } } }], 
@@ -214,6 +227,7 @@ export default function ActorDetailScreen() {
         )}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: STATUSBAR_HEIGHT }}
+        disableScrollViewPanResponder={true}
       >
         {/* Hero Section with Profile */}
         <View style={styles.heroContainer}>
@@ -253,7 +267,7 @@ export default function ActorDetailScreen() {
 
               {person.place_of_birth && (
                 <Animated.Text entering={FadeInDown.delay(500).duration(600)} style={styles.birthplace}>
-                  <Ionicons name="location" size={16} color={Colors.textSecondary.dark} /> {person.place_of_birth}
+                  <MaterialIcons name="location-on" size={16} color={Colors.textSecondary.dark} /> {person.place_of_birth}
                 </Animated.Text>
               )}
             </View>
@@ -353,8 +367,9 @@ export default function ActorDetailScreen() {
                               {item.character}
                             </Text>
                             <View style={styles.movieRating}>
-                              <Ionicons name="star" size={14} color="#FFD700" />
+                              <MaterialIcons name="star" size={14} color="#FFD700" />
                               <Text style={styles.movieRatingText}>{item.vote_average.toFixed(1)}</Text>
+                              <Text style={styles.ratingSourceSmall}> TMDB</Text>
                             </View>
                           </View>
                         </TouchableOpacity>
@@ -487,14 +502,35 @@ export default function ActorDetailScreen() {
 
           {activeTab === "photos" && (
             <Animated.View entering={FadeIn} style={styles.photosContainer}>
-              <View style={styles.emptyContainer}>
-                <Ionicons name="images-outline" size={64} color={Colors.textSecondary.dark} />
-                <Text style={styles.emptyText}>No photos available</Text>
-              </View>
+              {photos && photos.length > 0 ? (
+                <FlatList
+                  data={photos}
+                  horizontal
+                  showsHorizontalScrollIndicator={false}
+                  keyExtractor={(item, index) => `${item.file_path}-${index}`}
+                  contentContainerStyle={styles.photosListContainer}
+                  renderItem={({ item, index }) => (
+                    <Animated.View entering={FadeInLeft.delay(index * 50).duration(300)}>
+                      <Image
+                        source={{
+                          uri: `${PROFILE_SIZES.large}${item.file_path}`,
+                        }}
+                        style={styles.photoImage}
+                        resizeMode="cover"
+                      />
+                    </Animated.View>
+                  )}
+                />
+              ) : (
+                <View style={styles.emptyContainer}>
+                  <MaterialIcons name="photo-library" size={64} color={Colors.textSecondary.dark} />
+                  <Text style={styles.emptyText}>No photos available</Text>
+                </View>
+              )}
             </Animated.View>
           )}
         </View>
-      </Animated.ScrollView>
+      </RNAnimated.ScrollView>
     </View>
   )
 }
@@ -709,9 +745,11 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: Colors.text.dark,
-    fontSize: 20,
-    fontFamily: "Poppins-Bold",
+    fontSize: FontSizes.h4,
+    fontFamily: Fonts.heading.bold,
+    fontWeight: "700",
     marginBottom: 12,
+    letterSpacing: 0.2,
   },
   knownForContainer: {
     marginBottom: 24,
@@ -756,6 +794,12 @@ const styles = StyleSheet.create({
     fontSize: 12,
     fontFamily: "Poppins-Medium",
     marginLeft: 4,
+  },
+  ratingSourceSmall: {
+    color: Colors.textSecondary.dark,
+    fontSize: 9,
+    fontFamily: "Poppins-Regular",
+    marginLeft: 2,
   },
   moviesContainer: {
     padding: 16,
@@ -804,7 +848,16 @@ const styles = StyleSheet.create({
   photosContainer: {
     padding: 16,
     flex: 1,
-    justifyContent: "center",
+  },
+  photosListContainer: {
+    paddingVertical: 16,
+  },
+  photoImage: {
+    width: 200,
+    height: 300,
+    borderRadius: 12,
+    marginRight: 12,
+    backgroundColor: Colors.card.dark,
   },
   emptyContainer: {
     alignItems: "center",

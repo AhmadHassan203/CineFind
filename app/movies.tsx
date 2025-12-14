@@ -15,6 +15,7 @@ import {
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { Ionicons } from "@expo/vector-icons"
 import Colors from "@/constants/Colors"
+import { Fonts, FontSizes } from "@/constants/Fonts"
 import MovieCard from "@/components/movies/MovieCard"
 import { type Movie, getTrendingMovies, getUpcomingMovies, getTopRatedMovies, getPopularMovies } from "@/api/tmdb"
 
@@ -183,9 +184,10 @@ const styles = StyleSheet.create({
   },
   headerTitle: {
     color: Colors.text.dark,
-    fontSize: 20,
-    fontFamily: "Poppins-Bold",
+    fontSize: FontSizes.h4,
+    fontFamily: Fonts.heading.bold,
     fontWeight: "700",
+    letterSpacing: 0.2,
   },
   loadingContainer: {
     flex: 1,

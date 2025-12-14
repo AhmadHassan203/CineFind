@@ -1,6 +1,29 @@
 // api/tmdb.ts
+// 
+// IMPORTANT: Rating Information
+// This app uses The Movie Database (TMDB) API for all movie data, including ratings.
+// The ratings shown are TMDB community ratings (vote_average), NOT IMDB ratings.
+// 
+// Key differences:
+// - TMDB ratings: Based on TMDB user community votes (0-10 scale)
+// - IMDB ratings: Based on IMDB user votes (0-10 scale)
+// - These ratings differ because they come from different user bases and algorithms
+// 
+// If you need actual IMDB ratings, you would need to:
+// 1. Use OMDB API (requires registration and API key)
+// 2. Use IMDB API directly (requires registration)
+// 3. Get IMDB ID from TMDB and manually lookup on IMDB
+//
+// To use OMDB API for IMDB ratings in the future, register at omdbapi.com
+// and add your key below. For now, we display TMDB ratings.
+//
+
 const API_KEY = "eb9bb99986c14230a5b2284e8bae0aa2"; // Replace with your actual API key
 export const BASE_URL = "https://api.themoviedb.org/3";
+
+// OMDB API Key for IMDB ratings (optional - requires registration at omdbapi.com)
+// const OMDB_API_KEY = "your_omdb_api_key_here";
+// const OMDB_BASE_URL = "https://www.omdbapi.com";
 
 // Default fallback image URLs
 export const DEFAULT_POSTER_URL = "https://via.placeholder.com/500x750.png?text=No+Poster";
@@ -70,6 +93,8 @@ export interface MovieDetails extends Movie {
     status: string;
     budget: number;
     revenue: number;
+    imdb_id?: string;
+    imdb_rating?: number;
     production_companies?: {
         id: number;
         logo_path: string | null;
@@ -84,6 +109,9 @@ export interface Cast {
     character: string;
     profile_path: string | null;
     order?: number;
+    known_for_department?: string;
+    popularity?: number;
+    gender?: number;
 }
 
 export interface Crew {
@@ -127,10 +155,24 @@ export interface PersonCredits {
     cast: PersonMovieCredit[];
 }
 
-// Get trending movies
-export const getTrendingMovies = async (): Promise<Movie[]> => {
+export interface PersonImage {
+    file_path: string;
+    height: number;
+    width: number;
+    aspect_ratio: number;
+    vote_average: number;
+    vote_count: number;
+}
+
+export interface PersonImages {
+    id: number;
+    profiles: PersonImage[];
+}
+
+// Get trending movies with pagination
+export const getTrendingMovies = async (page: number = 1): Promise<Movie[]> => {
     try {
-        const response = await fetch(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}`);
+        const response = await fetch(`${BASE_URL}/trending/movie/week?api_key=${API_KEY}&page=${page}`);
         const data = await response.json();
         return data.results;
     } catch (error) {
@@ -139,10 +181,10 @@ export const getTrendingMovies = async (): Promise<Movie[]> => {
     }
 };
 
-// Get upcoming movies
-export const getUpcomingMovies = async (): Promise<Movie[]> => {
+// Get upcoming movies with pagination
+export const getUpcomingMovies = async (page: number = 1): Promise<Movie[]> => {
     try {
-        const response = await fetch(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}`);
+        const response = await fetch(`${BASE_URL}/movie/upcoming?api_key=${API_KEY}&page=${page}`);
         const data = await response.json();
         return data.results;
     } catch (error) {
@@ -151,10 +193,10 @@ export const getUpcomingMovies = async (): Promise<Movie[]> => {
     }
 };
 
-// Get top rated movies
-export const getTopRatedMovies = async (): Promise<Movie[]> => {
+// Get top rated movies with pagination
+export const getTopRatedMovies = async (page: number = 1): Promise<Movie[]> => {
     try {
-        const response = await fetch(`${BASE_URL}/movie/top_rated?api_key=${API_KEY}`);
+        const response = await fetch(`${BASE_URL}/movie/top_rated?api_key=${API_KEY}&page=${page}`);
         const data = await response.json();
         return data.results;
     } catch (error) {
@@ -163,10 +205,10 @@ export const getTopRatedMovies = async (): Promise<Movie[]> => {
     }
 };
 
-// Get popular movies
-export const getPopularMovies = async (): Promise<Movie[]> => {
+// Get popular movies with pagination
+export const getPopularMovies = async (page: number = 1): Promise<Movie[]> => {
     try {
-        const response = await fetch(`${BASE_URL}/movie/popular?api_key=${API_KEY}`);
+        const response = await fetch(`${BASE_URL}/movie/popular?api_key=${API_KEY}&page=${page}`);
         const data = await response.json();
         return data.results;
     } catch (error) {
@@ -178,8 +220,18 @@ export const getPopularMovies = async (): Promise<Movie[]> => {
 // Get movie details
 export const getMovieDetails = async (id: number): Promise<MovieDetails> => {
     try {
-        const response = await fetch(`${BASE_URL}/movie/${id}?api_key=${API_KEY}`);
-        return await response.json();
+        const response = await fetch(`${BASE_URL}/movie/${id}?api_key=${API_KEY}&append_to_response=external_ids`);
+        const data = await response.json();
+        
+        // If we have an IMDB ID, we could fetch IMDB rating here
+        // For now, we'll store the IMDB ID in the response
+        if (data.external_ids && data.external_ids.imdb_id) {
+            data.imdb_id = data.external_ids.imdb_id;
+            // Note: TMDB vote_average is their rating system (0-10)
+            // IMDB ratings would need to be fetched from IMDB API separately
+        }
+        
+        return data;
     } catch (error) {
         console.error("Error fetching movie details:", error);
         throw error;
@@ -270,6 +322,17 @@ export const getPersonMovieCredits = async (id: number): Promise<PersonCredits> 
     }
 };
 
+// Get person images
+export const getPersonImages = async (id: number): Promise<PersonImages> => {
+    try {
+        const response = await fetch(`${BASE_URL}/person/${id}/images?api_key=${API_KEY}`);
+        return await response.json();
+    } catch (error) {
+        console.error("Error fetching person images:", error);
+        return { id, profiles: [] };
+    }
+};
+
 // Get movie recommendations
 export const getMovieRecommendations = async (id: number): Promise<Movie[]> => {
     try {
@@ -292,4 +355,21 @@ export const getMovieReviews = async (id: number): Promise<any[]> => {
         console.error("Error fetching movie reviews:", error);
         return [];
     }
+};
+
+// Utility function to get TMDB rating
+// Note: TMDB ratings are from the TMDB community and differ from IMDB ratings
+// Both use 0-10 scale but have different user bases and rating algorithms
+export const getTMDBRating = (voteAverage: number): number => {
+    return Math.round(voteAverage * 10) / 10; // Round to 1 decimal place
+};
+
+// Helper to display rating with source indicator
+export const formatRatingWithSource = (tmdbRating: number): string => {
+    return `${tmdbRating.toFixed(1)}/10 (TMDB)`;
+};
+
+// Helper to get rating for display (without source)
+export const getDisplayRating = (voteAverage: number): string => {
+    return voteAverage.toFixed(1);
 };

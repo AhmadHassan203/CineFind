@@ -1,24 +1,43 @@
 {
+    "$schema": "https://json.schemastore.org/eas.json",
     "build": {
       "development": {
         "developmentClient": true,
-        "distribution": "internal"
+        "distribution": "internal",
+        "env": {
+          "NODE_OPTIONS": "--max_old_space_size=4096",
+          "android.compileSdkVersion": "35"
+        },
+        "android": {
+          "gradleCommand": ":app:assembleDebug",
+          "buildType": "apk",
+          "image": "latest"
+        }
       },
       "preview": {
         "distribution": "internal",
+        "env": {
+          "NODE_OPTIONS": "--max_old_space_size=4096",
+          "android.compileSdkVersion": "35"
+        },
         "android": {
-          "buildType": "apk"
+          "buildType": "apk",
+          "image": "latest"
         }
       },
       "production": {
+        "env": {
+          "NODE_OPTIONS": "--max_old_space_size=4096"
+        },
         "android": {
-          "buildType": "app-bundle"
-        }
-      },
-      "apk": {
-        "android": {
-          "buildType": "apk"
+          "buildType": "app-bundle",
+          "gradleCommand": ":app:bundleRelease -Dorg.gradle.jvmargs=-Xmx4096m",
+          "image": "ubuntu-22.04-jdk-17-ndk-r25b"
         }
       }
+    },
+    "cli": {
+      "version": ">= 7.4.0"
     }
   }
+  

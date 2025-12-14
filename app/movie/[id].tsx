@@ -19,8 +19,9 @@ import {
 } from "react-native"
 import { useLocalSearchParams, useRouter } from "expo-router"
 import { LinearGradient } from "expo-linear-gradient"
-import { Ionicons } from "@expo/vector-icons"
+import { Ionicons, MaterialIcons } from "@expo/vector-icons"
 import Colors from "@/constants/Colors"
+import { Fonts, FontSizes, LineHeights } from "@/constants/Fonts"
 import {
   getMovieDetails,
   getMovieCredits,
@@ -94,12 +95,14 @@ export default function MovieDetailsScreen() {
         ])
 
         setMovie(movieData)
-        setCast(creditsData.cast.slice(0, 15)) // Limit to top 15 cast members
-        setCrew(
-          creditsData.crew
-            ?.filter((member) => ["Director", "Producer", "Screenplay", "Writer", "Story"].includes(member.job))
-            .slice(0, 10) || [],
-        ) // Get key crew members
+        const castData = creditsData.cast.slice(0, 15)
+        console.log("Cast data received:", castData) // Debug logging
+        setCast(castData) // Limit to top 15 cast members
+        const crewData = creditsData.crew
+          ?.filter((member) => ["Director", "Producer", "Screenplay", "Writer", "Story"].includes(member.job))
+          .slice(0, 10) || []
+        console.log("Crew data received:", crewData) // Debug logging
+        setCrew(crewData) // Get key crew members
         setSimilarMovies(similarData.slice(0, 10))
 
         // Filter for trailers and teasers
@@ -231,16 +234,16 @@ export default function MovieDetailsScreen() {
             </Text>
             <View style={styles.headerActions}>
               <TouchableOpacity style={styles.headerActionButton} onPress={handleWatchlistToggle}>
-                <Ionicons
-                  name={isInWatchlist ? "time" : "time-outline"}
-                  size={24}
+                <MaterialIcons
+                  name={isInWatchlist ? "bookmark" : "bookmark-border"}
+                  size={26}
                   color={isInWatchlist ? Colors.primary.dark : Colors.text.dark}
                 />
               </TouchableOpacity>
               <TouchableOpacity style={styles.headerActionButton} onPress={handleFavoriteToggle}>
-                <Ionicons
-                  name={isFavorited ? "heart" : "heart-outline"}
-                  size={24}
+                <MaterialIcons
+                  name={isFavorited ? "favorite" : "favorite-border"}
+                  size={26}
                   color={isFavorited ? Colors.primary.dark : Colors.text.dark}
                 />
               </TouchableOpacity>
@@ -249,14 +252,15 @@ export default function MovieDetailsScreen() {
         </BlurView>
       </RNAnimated.View>
 
-      <Animated.ScrollView
+      <RNAnimated.ScrollView
         showsVerticalScrollIndicator={false}
         onScroll={RNAnimated.event(
-          [{ nativeEvent: { contentOffset: { y: scrollY } } }], 
+          [{ nativeEvent: { contentOffset: { y: scrollY } } }],
           { useNativeDriver: true }
         )}
         scrollEventThrottle={16}
         contentContainerStyle={{ paddingTop: STATUSBAR_HEIGHT }}
+        disableScrollViewPanResponder={true}
       >
         {/* Hero Section with Backdrop */}
         <View style={styles.heroContainer}>
@@ -338,8 +342,10 @@ export default function MovieDetailsScreen() {
 
                 <Animated.View entering={FadeInDown.delay(500).duration(600)} style={styles.statsRow}>
                   <View style={styles.ratingContainer}>
-                    <Ionicons name="star" size={18} color="#FFD700" />
-                    <Text style={styles.rating}>{movie.vote_average.toFixed(1)}/10</Text>
+                    <MaterialIcons name="star" size={20} color="#FFD700" />
+                    <Text style={styles.rating}>{movie.vote_average.toFixed(1)}</Text>
+                    <Text style={styles.ratingLabel}>/10</Text>
+                    <Text style={styles.ratingSource}> (TMDB)</Text>
                   </View>
                   <Text style={styles.statDivider}>•</Text>
                   <Text style={styles.releaseDate}>{formatDate(movie.release_date)}</Text>
@@ -352,7 +358,7 @@ export default function MovieDetailsScreen() {
                 </Animated.View>
 
                 <Animated.View entering={FadeInDown.delay(600).duration(600)} style={styles.genresContainer}>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} nestedScrollEnabled={true}>
                     {movie.genres.map((genre) => (
                       <View key={genre.id} style={styles.genreTag}>
                         <Text style={styles.genreText}>{genre.name}</Text>
@@ -438,7 +444,7 @@ export default function MovieDetailsScreen() {
               {movie.production_companies && movie.production_companies.length > 0 && (
                 <View style={styles.sectionContainer}>
                   <Text style={styles.sectionTitle}>Production Companies</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.companiesContainer}>
+                  <ScrollView horizontal showsHorizontalScrollIndicator={false} style={styles.companiesContainer} nestedScrollEnabled={true}>
                     {movie.production_companies.map((company) => (
                       <View key={company.id} style={styles.companyCard}>
                         {company.logo_path ? (
@@ -511,15 +517,20 @@ export default function MovieDetailsScreen() {
                     renderItem={({ item, index }) => (
                       <Animated.View entering={FadeInLeft.delay(index * 100).duration(400)} style={styles.castCard}>
                         <TouchableOpacity onPress={() => router.push(`/actor/${item.id}`)}>
-                          <Image
-                            source={{
-                              uri: item.profile_path
-                                ? `${PROFILE_SIZES.medium}${item.profile_path}`
-                                : DEFAULT_PROFILE_URL,
-                            }}
-                            style={styles.castImage}
-                            resizeMode="cover"
-                          />
+                          <View style={styles.castImageContainer}>
+                            <Image
+                              source={{
+                                uri: item.profile_path
+                                  ? `${PROFILE_SIZES.medium}${item.profile_path}`
+                                  : DEFAULT_PROFILE_URL,
+                              }}
+                              style={styles.castImage}
+                              resizeMode="cover"
+                              onError={(error) => {
+                                console.log(`Image load error for ${item.name}:`, error);
+                              }}
+                            />
+                          </View>
                           <Text style={styles.castName} numberOfLines={2}>
                             {item.name}
                           </Text>
@@ -551,6 +562,9 @@ export default function MovieDetailsScreen() {
                           }}
                           style={styles.crewImage}
                           resizeMode="cover"
+                          onError={(error) => {
+                            console.log(`Crew image load error for ${member.name}:`, error);
+                          }}
                         />
                         <View style={styles.crewInfo}>
                           <Text style={styles.crewName} numberOfLines={2}>
@@ -612,7 +626,7 @@ export default function MovieDetailsScreen() {
             </Animated.View>
           )}
         </View>
-      </Animated.ScrollView>
+      </RNAnimated.ScrollView>
 
       {/* Trailer Modal - Using YouTube link instead of Video component */}
       {selectedTrailer && (
@@ -800,17 +814,19 @@ const styles = StyleSheet.create({
   },
   title: {
     color: "#fff",
-    fontSize: 24,
-    fontFamily: "Poppins-Bold",
+    fontSize: FontSizes.h2,
+    fontFamily: Fonts.heading.bold,
+    fontWeight: "700",
     marginBottom: 4,
+    letterSpacing: 0.2,
     textShadowColor: "rgba(0,0,0,0.75)",
     textShadowOffset: { width: 0, height: 1 },
     textShadowRadius: 2,
   },
   tagline: {
     color: "#e0e0e0",
-    fontSize: 14,
-    fontFamily: "Poppins-Italic",
+    fontSize: FontSizes.bodySmall,
+    fontFamily: Fonts.accent.italic,
     marginBottom: 8,
     textShadowColor: "rgba(0,0,0,0.75)",
     textShadowOffset: { width: 0, height: 1 },
@@ -829,6 +845,19 @@ const styles = StyleSheet.create({
     color: "#fff",
     fontSize: 14,
     fontFamily: "Poppins-Medium",
+    fontWeight: "600",
+    marginLeft: 4,
+  },
+  ratingLabel: {
+    color: "#e0e0e0",
+    fontSize: 12,
+    fontFamily: "Poppins-Regular",
+    marginLeft: 2,
+  },
+  ratingSource: {
+    color: "#999",
+    fontSize: 10,
+    fontFamily: "Poppins-Regular",
     marginLeft: 4,
   },
   statDivider: {
@@ -915,14 +944,16 @@ const styles = StyleSheet.create({
   },
   sectionTitle: {
     color: Colors.text.dark,
-    fontSize: 20,
-    fontFamily: "Poppins-Bold",
+    fontSize: FontSizes.h4,
+    fontFamily: Fonts.heading.bold,
+    fontWeight: "700",
     marginBottom: 12,
+    letterSpacing: 0.2,
   },
   overview: {
     color: Colors.text.dark,
-    fontSize: 16,
-    fontFamily: "Poppins-Regular",
+    fontSize: FontSizes.body,
+    fontFamily: Fonts.body.regular,
     lineHeight: 24,
   },
   detailsGrid: {
@@ -1019,6 +1050,14 @@ const styles = StyleSheet.create({
   castCard: {
     width: 120,
     marginRight: 16,
+  },
+  castImageContainer: {
+    width: 120,
+    height: 180,
+    borderRadius: 8,
+    overflow: 'hidden',
+    backgroundColor: Colors.card.dark,
+    marginBottom: 8,
   },
   castImage: {
     width: 120,

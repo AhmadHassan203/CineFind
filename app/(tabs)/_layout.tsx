@@ -35,7 +35,7 @@ export default function TabLayout() {
         name="index"
         options={{
           title: "Home",
-          tabBarIcon: ({ color }) => <Ionicons name="home" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="home" size={26} color={color} />,
           tabBarButton: (props) => {
             return (
               <TouchableOpacity
@@ -54,18 +54,10 @@ export default function TabLayout() {
         }}
       />
       <Tabs.Screen
-        name="movies"
-        options={{
-          title: "Movies",
-          tabBarIcon: ({ color }) => <MaterialIcons name="movie" size={24} color={color} />,
-          tabBarButton: (props) => <TouchableOpacity {...props} activeOpacity={0.8} />,
-        }}
-      />
-      <Tabs.Screen
         name="favorites"
         options={{
           title: "Favorites",
-          tabBarIcon: ({ color }) => <Ionicons name="heart" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="favorite" size={26} color={color} />,
           tabBarButton: (props) => <TouchableOpacity {...props} activeOpacity={0.8} />,
         }}
       />
@@ -73,7 +65,7 @@ export default function TabLayout() {
         name="watchlist"
         options={{
           title: "Watchlist",
-          tabBarIcon: ({ color }) => <Ionicons name="time" size={24} color={color} />,
+          tabBarIcon: ({ color }) => <MaterialIcons name="bookmark" size={26} color={color} />,
           tabBarButton: (props) => <TouchableOpacity {...props} activeOpacity={0.8} />,
         }}
       />

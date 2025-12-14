@@ -7,6 +7,8 @@ import {
     TouchableOpacity,
     View,
     Dimensions,
+    StyleProp,
+    ViewStyle,
 } from 'react-native';
 import { useRouter } from 'expo-router';
 import Colors from '@/constants/Colors';
@@ -17,7 +19,8 @@ interface MovieCardProps {
     title: string;
     posterPath: string | null;
     size?: 'small' | 'medium' | 'large';
-    containerStyle?: object;
+    containerStyle?: StyleProp<ViewStyle>;
+    rating?: number;
 }
 
 const { width } = Dimensions.get('window');
@@ -28,6 +31,7 @@ export default function MovieCard({
     posterPath,
     size = 'medium',
     containerStyle,
+    rating,
 }: MovieCardProps) {
     const router = useRouter();
 
@@ -64,7 +68,7 @@ export default function MovieCard({
                 containerStyle,
             ]}
             onPress={handlePress}
-            activeOpacity={10.0}
+            activeOpacity={0.8}
         >
             <View style={styles.imageContainer}>
                 <Image
@@ -78,13 +82,14 @@ export default function MovieCard({
                     onError={() => setImageError(true)}
                 />
             </View>
-            <View style={{position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, flexDirection: 'row', alignItems: 'center'}}>
-                <Text style={{color: '#FFD700', fontWeight: 'bold', fontSize: 12, marginRight: 2}}>
-                    {/* @ts-ignore */}
-                    {typeof id === 'number' && id && (require('@/api/tmdb').getMovieRating ? require('@/api/tmdb').getMovieRating(id) : '')}
-                </Text>
-                <Text style={{color: '#FFD700', fontSize: 12}}>★</Text>
-            </View>
+            {rating && (
+                <View style={{position: 'absolute', top: 6, right: 6, backgroundColor: 'rgba(0,0,0,0.7)', borderRadius: 8, paddingHorizontal: 6, paddingVertical: 2, flexDirection: 'row', alignItems: 'center'}}>
+                    <Text style={{color: '#FFD700', fontWeight: 'bold', fontSize: 12, marginRight: 2}}>
+                        {rating.toFixed(1)}
+                    </Text>
+                    <Text style={{color: '#FFD700', fontSize: 12}}>★</Text>
+                </View>
+            )}
             {size !== 'small' && (
                 <View style={styles.titleContainer}>
                     <Text style={styles.title} numberOfLines={2}>
